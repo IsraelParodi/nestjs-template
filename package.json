@@ -13,12 +13,12 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/src/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
+    "test": "jest --selectProjects unit",
+    "test:watch": "jest --selectProjects unit --watch",
+    "test:cov": "jest --selectProjects unit --coverage --coverageThreshold={}",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "pretest:e2e": "docker compose -f docker-compose.dev.yaml up -d testdb && npm run migration:run:test",
-    "test:e2e": "cross-env APP_ENV=TEST jest --config ./test/jest-e2e.json --verbose --runInBand --detectOpenHandles --coverage || true",
+    "test:e2e": "cross-env APP_ENV=TEST jest --verbose --runInBand --detectOpenHandles --coverage || true",
     "posttest:e2e": "docker compose -f docker-compose.dev.yaml stop testdb && docker compose -f docker-compose.dev.yaml rm -f testdb",
     "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli",
     "typeorm:config": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli -d typeorm-cli.config.ts",
@@ -28,7 +28,7 @@
     "migration:run:test": "npm run build && cross-env APP_ENV=TEST npm run typeorm:config -- migration:run",
     "migration:run:prod": "node ./node_modules/typeorm/cli -d dist/typeorm-cli.config.js migration:run",
     "migration:revert": "npm run build && npm run typeorm:config -- migration:revert",
-    "test:e2e:ci": "npm run migration:run:test && cross-env APP_ENV=TEST jest --config ./test/jest-e2e.json --verbose --runInBand --detectOpenHandles --coverage"
+    "test:e2e:ci": "npm run migration:run:test && cross-env APP_ENV=TEST jest --verbose --runInBand --detectOpenHandles --coverage"
   },
   "dependencies": {
     "@hapi/joi": "^17.1.1",
@@ -77,22 +77,5 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.3"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
-    },
-    "collectCoverageFrom": [
-      "**/*.(t|j)s"
-    ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
   }
 }

@@ -9,20 +9,27 @@ import twilioConfig from '../../config/twilio.config';
 @Injectable()
 export class TwilioSmsSender implements SmsSender {
   private readonly logger = new Logger(TwilioSmsSender.name);
-  private readonly client: twilio.Twilio;
+  private client?: twilio.Twilio;
 
   constructor(
     @Inject(twilioConfig.KEY)
     private readonly config: ConfigType<typeof twilioConfig>,
-  ) {
-    this.client = twilio(config.apiAccountSid, config.apiToken);
+  ) {}
+
+  /** Created on first use, so environments with sending disabled need no real credentials. */
+  private get twilioClient(): twilio.Twilio {
+    this.client ??= twilio(this.config.apiAccountSid, this.config.apiToken);
+    return this.client;
   }
 
   async send({ recipient, message }: SmsMessage) {
-    if (!this.config.enabled) return;
+    if (!this.config.enabled) {
+      this.logger.debug(`SMS to ${recipient} skipped (sending disabled)`);
+      return;
+    }
 
     try {
-      await this.client.messages.create({
+      await this.twilioClient.messages.create({
         to: recipient,
         from: this.config.apiSender,
         body: message,

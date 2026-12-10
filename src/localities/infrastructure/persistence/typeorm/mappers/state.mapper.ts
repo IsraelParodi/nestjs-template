@@ -20,24 +20,4 @@ export class StateMapper {
 
     return state;
   }
-
-  static toPersistence(state: State): StateEntity {
-    const entity = new StateEntity();
-
-    entity.id = state?.id;
-    entity.name = state.name;
-    entity.countryId = state.countryId;
-    entity.countryCode = state.countryCode;
-    entity.fipsCode = state.fipsCode;
-    entity.iso2 = state.iso2;
-    entity.type = state.type;
-    entity.latitude = state.latitude;
-    entity.longitude = state.longitude;
-    entity.createdAt = state.createdAt;
-    entity.updatedAt = state.updatedAt;
-    entity.flag = state.flag;
-    entity.wikiDataId = state.wikiDataId;
-
-    return entity;
-  }
 }

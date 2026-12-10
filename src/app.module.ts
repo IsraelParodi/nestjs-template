@@ -3,6 +3,7 @@ import { UsersModule } from './users/users.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { SharedModule } from '@shared/shared.module';
+import { buildDatabaseOptions } from '@shared/infrastructure/persistence/typeorm/database.config';
 import appConfig from './../app.config';
 import * as Joi from '@hapi/joi';
 import { IamModule } from './iam/iam.module';
@@ -68,24 +69,7 @@ const envFilePath = envMap[process.env.APP_ENV];
       },
     ]),
     UsersModule,
-    TypeOrmModule.forRootAsync({
-      useFactory: () => {
-        return {
-          type: 'postgres',
-          host: process.env.DATABASE_HOST,
-          port: +process.env.DATABASE_PORT,
-          username: process.env.DATABASE_USER,
-          password: process.env.DATABASE_PASSWORD,
-          database: process.env.DATABASE_NAME,
-          autoLoadEntities: true,
-          synchronize: false,
-          logging: ['STAGING', 'DEV'].includes(process.env.APP_ENV),
-          ssl: ['PROD', 'STAGING'].includes(process.env.APP_ENV)
-            ? { ca: process.env.CA_CERT }
-            : false,
-        };
-      },
-    }),
+    TypeOrmModule.forRootAsync({ useFactory: () => buildDatabaseOptions() }),
     // Shared kernel: event bus, unit of work, hashing, exception filter.
     SharedModule,
     IamModule,

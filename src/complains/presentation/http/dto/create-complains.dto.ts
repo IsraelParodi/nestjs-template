@@ -2,6 +2,7 @@ import {
   IsEmail,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsString,
   Max,
   Min,
@@ -91,4 +92,12 @@ export class CreateComplainsDto {
   @IsString({ each: true })
   @IsNotEmpty()
   emailsCopied: string[];
+
+  /**
+   * Accepted for backwards compatibility with existing clients; ignored
+   * (complaints are filed anonymously).
+   */
+  @IsNumber()
+  @IsOptional()
+  createdBy?: number;
 }

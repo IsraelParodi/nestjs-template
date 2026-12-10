@@ -14,11 +14,15 @@ export class SendgridEmailSender implements EmailSender {
     @Inject(sendgridConfig.KEY)
     private readonly config: ConfigType<typeof sendgridConfig>,
   ) {
-    sgMail.setApiKey(config.apiKey);
+    // Only configure the provider where emails are actually delivered.
+    if (config.enabled) sgMail.setApiKey(config.apiKey);
   }
 
   async send({ recipient, subject, templateId, body }: EmailMessage) {
-    if (!this.config.enabled) return;
+    if (!this.config.enabled) {
+      this.logger.debug(`Email to ${recipient} skipped (sending disabled)`);
+      return;
+    }
 
     try {
       await sgMail.send({

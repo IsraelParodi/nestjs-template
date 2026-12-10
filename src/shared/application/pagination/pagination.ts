@@ -31,10 +31,3 @@ export function toPaginatedResult<T>(params: {
     totalPages: Math.ceil(total / limit),
   };
 }
-
-export function mapPaginatedResult<T, R>(
-  result: PaginatedResult<T>,
-  mapper: (item: T) => R,
-): PaginatedResult<R> {
-  return { ...result, data: result.data.map(mapper) };
-}

@@ -27,7 +27,8 @@
       "@lov/*": ["./src/lov/*"],
       "@localities/*": ["./src/localities/*"],
       "@quotations/*": ["./src/quotations/*"],
-      "@contact-us/*": ["./src/contact-us/*"]
+      "@contact-us/*": ["./src/contact-us/*"],
+      "@test/*": ["./test/*"]
     }
   },
    "watchOptions": {

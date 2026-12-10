@@ -71,4 +71,12 @@ export class CreateQuotationsDto {
   @IsString()
   @IsNotEmpty()
   destination: string;
+
+  /**
+   * Accepted for backwards compatibility with existing clients; ignored
+   * (the creator is taken from the access token).
+   */
+  @IsNumber()
+  @IsOptional()
+  createdBy?: number;
 }

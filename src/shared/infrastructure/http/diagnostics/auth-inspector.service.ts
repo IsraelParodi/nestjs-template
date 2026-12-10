@@ -74,10 +74,8 @@ export class AuthInspectorService {
   ): AuthType | undefined {
     const methodAuthTypes: AuthType[] =
       this.reflector.get(AUTH_TYPE_KEY, method) || [];
-    if (methodAuthTypes.length > 0) {
-      if (methodAuthTypes.includes(AuthType.Bearer)) return AuthType.Bearer;
-      if (methodAuthTypes.includes(AuthType.None)) return AuthType.None;
-    }
+    if (methodAuthTypes.includes(AuthType.Bearer)) return AuthType.Bearer;
+    if (methodAuthTypes.includes(AuthType.None)) return AuthType.None;
     return classAuthType;
   }
 
