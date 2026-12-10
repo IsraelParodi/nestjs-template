@@ -1,30 +1,30 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ComplainsRepository } from '../ports/outbound/complains.repository';
+import { Injectable } from '@nestjs/common';
+import { userReference } from '@shared/domain/user-reference';
+import { ComplaintNotFoundError } from '@complains/domain/errors/complains.errors';
+import { UpdateComplaintCommand } from '../commands/complaint.commands';
 import { UpdateComplainUseCase } from '../ports/inbound/update-complain.use-case';
-import { UpdateComplainsDto } from '@complains/presenters/dto/update-complains.dto';
-import { UserRepository } from '@users/application/ports/outbound/user.repository';
+import { ComplainsRepository } from '../ports/outbound/complains.repository';
+import { ComplaintView } from '../read-models/complaint-view';
+import { ComplaintViewAssembler } from '../read-models/complaint-view.assembler';
 
 @Injectable()
 export class UpdateComplainService implements UpdateComplainUseCase {
-  private readonly logger: Logger = new Logger(UpdateComplainService.name);
-
   constructor(
     private readonly complainsRepository: ComplainsRepository,
-    private readonly userRepository: UserRepository,
+    private readonly assembler: ComplaintViewAssembler,
   ) {}
 
-  async execute(id: number, updateComplainsDto: UpdateComplainsDto) {
-    const complains = await this.complainsRepository.findById(id);
+  async execute(
+    id: number,
+    { changes, updatedBy }: UpdateComplaintCommand,
+  ): Promise<ComplaintView> {
+    const complaint = await this.complainsRepository.findById(id);
+    if (!complaint) throw new ComplaintNotFoundError(id);
 
-    const { updatedBy: userUpdater } = updateComplainsDto;
+    Object.assign(complaint, changes);
+    complaint.updatedBy = userReference(updatedBy);
 
-    const updater = await this.userRepository.findById(userUpdater);
-
-    this.logger.debug(`Updater found: ${JSON.stringify(updater)}`);
-
-    Object.assign(complains, updateComplainsDto);
-    complains.updatedBy = updater;
-
-    return this.complainsRepository.update(complains);
+    await this.complainsRepository.save(complaint);
+    return this.assembler.toView(complaint);
   }
 }

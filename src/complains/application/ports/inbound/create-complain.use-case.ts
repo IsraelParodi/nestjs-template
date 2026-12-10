@@ -1,6 +1,6 @@
-import { Complains } from '@complains/domain/entities/complains';
-import { CreateComplainsDto } from '@complains/presenters/dto/create-complains.dto';
+import { FileComplaintCommand } from '@complains/application/commands/complaint.commands';
+import { ComplaintView } from '@complains/application/read-models/complaint-view';
 
 export abstract class CreateComplainUseCase {
-  abstract execute(createComplainsDto: CreateComplainsDto): Promise<Complains>;
+  abstract execute(command: FileComplaintCommand): Promise<ComplaintView>;
 }

@@ -2,7 +2,6 @@ import { CreateUserProps } from '../props/create-user.props';
 import { RestoreUserProps } from '../props/restore-user.props';
 import { Email } from '../value-objects/email.vo';
 import { Role } from './role';
-import { Country } from '@localities/domain/entities/country';
 
 export class User {
   private readonly _id?: number;
@@ -13,7 +12,7 @@ export class User {
   private readonly _lastname: string;
   private readonly _businessTaxId: string;
   private readonly _legalName: string;
-  private readonly _country: Country;
+  private readonly _countryId?: number;
   private readonly _phone?: string;
   private readonly _address?: string;
   private readonly _createdAt: Date;
@@ -32,7 +31,7 @@ export class User {
     this._businessTaxId = props.businessTaxId?.trim();
     this._legalName = props.legalName?.trim();
 
-    this._country = props.country;
+    this._countryId = props.countryId;
     this._phone = props.phone;
     this._address = props.address?.trim();
 
@@ -49,6 +48,34 @@ export class User {
     return new User(props);
   }
 
+  /** Returns a copy of the user with a new password hash. */
+  changePassword(passwordHash: string): User {
+    return User.restore({
+      ...this.toProps(),
+      passwordHash,
+      updatedAt: new Date(),
+    });
+  }
+
+  private toProps(): RestoreUserProps {
+    return {
+      id: this._id,
+      email: this._email,
+      passwordHash: this._passwordHash,
+      role: this._role,
+      name: this._name,
+      lastname: this._lastname,
+      businessTaxId: this._businessTaxId,
+      legalName: this._legalName,
+      countryId: this._countryId,
+      phone: this._phone,
+      address: this._address,
+      createdAt: this._createdAt,
+      updatedAt: this._updatedAt,
+      deletedAt: this._deletedAt,
+    };
+  }
+
   get id(): number | undefined {
     return this._id;
   }
@@ -61,8 +88,8 @@ export class User {
     return this._role;
   }
 
-  get country(): Country {
-    return this._country;
+  get countryId(): number | undefined {
+    return this._countryId;
   }
 
   get phone(): string | undefined {
@@ -92,12 +119,15 @@ export class User {
   get name(): string {
     return this._name;
   }
+
   get lastname(): string {
     return this._lastname;
   }
+
   get businessTaxId(): string {
     return this._businessTaxId;
   }
+
   get legalName(): string {
     return this._legalName;
   }

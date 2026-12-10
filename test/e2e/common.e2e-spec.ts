@@ -1,6 +1,6 @@
 import { getRequest } from '../tests.helper';
 
-function expectedUserShape(payload: any) {
+function _expectedUserShape(payload: any) {
   expect(payload).toMatchObject({
     email: expect.any(String),
     createdAt: expect.any(String),

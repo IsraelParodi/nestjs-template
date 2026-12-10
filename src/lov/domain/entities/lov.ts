@@ -1,4 +1,4 @@
-import { User } from '@users/domain/entities/user';
+import { UserReference } from '@shared/domain/user-reference';
 import { ListOfValuesDetail } from './lov-detail';
 
 export class ListOfValues {
@@ -6,8 +6,8 @@ export class ListOfValues {
   public description: string;
   public values?: ListOfValuesDetail[];
 
-  public createdBy?: User;
-  public updatedBy?: User;
+  public createdBy?: UserReference;
+  public updatedBy?: UserReference;
   public createdAt?: Date;
   public updatedAt?: Date;
 

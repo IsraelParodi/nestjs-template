@@ -1,88 +1,63 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { QuotationsEntity } from './infrastructure/persistance/orm/entities/quotations.entity';
-import { QuotationsController } from './presenters/http/quotations.controller';
-import { OrmQuotationsRepository } from './infrastructure/persistance/orm/repositories/orm-quotations.repository';
-import { UsersModule } from '@users/users.module';
 import { LocalitiesModule } from '@localities/localities.module';
 import { ListOfValuesModule } from '@lov/lov.module';
-import { NotificationsModule } from '@notifications/notifications.module';
-import { QuotationsRepository } from './application/ports/outbound/quotations.repository';
-import { CreateQuotationUseCase } from './application/ports/inbound/create-quotation.use-case';
-import { CreateQuotationService } from './application/use-cases/create-quotation.service';
-import { DeleteManyQuotationsUseCase } from './application/ports/inbound/delete-many-quotations.use-case';
-import { DeleteManyQuotationService } from './application/use-cases/delete-many-quotations.service';
-import { DeleteQuotationUseCase } from './application/ports/inbound/delete-quotation.use-case';
-import { DeleteQuotationService } from './application/use-cases/delete-quotation.service';
-import { GetQuotationUseCase } from './application/ports/inbound/get-quotation.use-case';
-import { GetQuotationService } from './application/use-cases/get-quotation.service';
-import { ListQuotationUseCase } from './application/ports/inbound/list-quotations.use-case';
-import { ListQuotationsService } from './application/use-cases/list-quotations.service';
-import { UpdateQuotationUseCase } from './application/ports/inbound/update-quotation.use-case';
-import { UpdateQuotationsService } from './application/use-cases/update-quotation.service';
-import { QuotationValidator } from './application/validators/quotation.validator';
+// Inbound ports and use cases
 import { CreateQuotationTransactionalUseCase } from './application/ports/inbound/create-quotation-transactional.use-case';
+import { CreateQuotationUseCase } from './application/ports/inbound/create-quotation.use-case';
+import { DeleteManyQuotationsUseCase } from './application/ports/inbound/delete-many-quotations.use-case';
+import { DeleteQuotationUseCase } from './application/ports/inbound/delete-quotation.use-case';
+import { GetQuotationUseCase } from './application/ports/inbound/get-quotation.use-case';
+import { ListQuotationUseCase } from './application/ports/inbound/list-quotations.use-case';
+import { UpdateQuotationUseCase } from './application/ports/inbound/update-quotation.use-case';
 import { CreateQuotationTransactionalService } from './application/use-cases/create-quotation-transactional.service';
-import { UnitOfWorkPort } from '../common/application/ports/outbound/unit-of-work.port';
-import { TypeormUnitOfWork } from '@common/infrastructure/persistance/typeorm/typeorm-unit-of-work';
+import { CreateQuotationService } from './application/use-cases/create-quotation.service';
+import { DeleteManyQuotationService } from './application/use-cases/delete-many-quotations.service';
+import { DeleteQuotationService } from './application/use-cases/delete-quotation.service';
+import { GetQuotationService } from './application/use-cases/get-quotation.service';
+import { ListQuotationsService } from './application/use-cases/list-quotations.service';
+import { UpdateQuotationsService } from './application/use-cases/update-quotation.service';
+import { QuotationViewAssembler } from './application/read-models/quotation-view.assembler';
+import { QuotationReferencesValidator } from './application/services/quotation-references.validator';
+// Outbound ports and adapters
+import { Catalog } from './application/ports/outbound/catalog.port';
+import { CountryCatalog } from './application/ports/outbound/country-catalog.port';
+import { QuotationsRepository } from './application/ports/outbound/quotations.repository';
+import { LocalitiesCountryCatalogAdapter } from './infrastructure/adapters/localities/localities-country-catalog.adapter';
+import { LovCatalogAdapter } from './infrastructure/adapters/lov/lov-catalog.adapter';
+import { QuotationsEntity } from './infrastructure/persistence/typeorm/entities/quotations.entity';
+import { TypeOrmQuotationsRepository } from './infrastructure/persistence/typeorm/repositories/typeorm-quotations.repository';
+// Driving adapters
+import { QuotationsController } from './presentation/http/quotations.controller';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([QuotationsEntity]),
-    UsersModule,
     LocalitiesModule,
     ListOfValuesModule,
-    NotificationsModule,
   ],
   controllers: [QuotationsController],
   providers: [
-    {
-      provide: CreateQuotationUseCase,
-      useClass: CreateQuotationService,
-    },
+    // Inbound ports (use cases)
+    { provide: CreateQuotationUseCase, useClass: CreateQuotationService },
     {
       provide: CreateQuotationTransactionalUseCase,
       useClass: CreateQuotationTransactionalService,
     },
+    { provide: UpdateQuotationUseCase, useClass: UpdateQuotationsService },
+    { provide: GetQuotationUseCase, useClass: GetQuotationService },
+    { provide: ListQuotationUseCase, useClass: ListQuotationsService },
+    { provide: DeleteQuotationUseCase, useClass: DeleteQuotationService },
     {
       provide: DeleteManyQuotationsUseCase,
       useClass: DeleteManyQuotationService,
     },
-    {
-      provide: DeleteQuotationUseCase,
-      useClass: DeleteQuotationService,
-    },
-    {
-      provide: GetQuotationUseCase,
-      useClass: GetQuotationService,
-    },
-    {
-      provide: ListQuotationUseCase,
-      useClass: ListQuotationsService,
-    },
-    {
-      provide: UpdateQuotationUseCase,
-      useClass: UpdateQuotationsService,
-    },
-    {
-      provide: QuotationsRepository,
-      useClass: OrmQuotationsRepository,
-    },
-    {
-      provide: UnitOfWorkPort,
-      useClass: TypeormUnitOfWork,
-    },
-    QuotationValidator,
-  ],
-  exports: [
-    CreateQuotationUseCase,
-    CreateQuotationTransactionalUseCase,
-    DeleteManyQuotationsUseCase,
-    DeleteQuotationUseCase,
-    GetQuotationUseCase,
-    ListQuotationUseCase,
-    UpdateQuotationUseCase,
-    QuotationsRepository,
+    QuotationReferencesValidator,
+    QuotationViewAssembler,
+    // Outbound ports (driven adapters)
+    { provide: QuotationsRepository, useClass: TypeOrmQuotationsRepository },
+    { provide: Catalog, useClass: LovCatalogAdapter },
+    { provide: CountryCatalog, useClass: LocalitiesCountryCatalogAdapter },
   ],
 })
 export class QuotationsModule {}

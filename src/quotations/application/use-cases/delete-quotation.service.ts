@@ -1,14 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { QuotationsRepository } from '../ports/outbound/quotations.repository';
+import { Injectable } from '@nestjs/common';
 import { DeleteQuotationUseCase } from '../ports/inbound/delete-quotation.use-case';
+import { QuotationsRepository } from '../ports/outbound/quotations.repository';
 
 @Injectable()
 export class DeleteQuotationService implements DeleteQuotationUseCase {
-  private readonly logger = new Logger(DeleteQuotationService.name);
-
   constructor(private readonly quotationsRepository: QuotationsRepository) {}
 
-  async execute(id: number) {
-    return this.quotationsRepository.delete(id);
+  execute(id: number, deletedBy: number): Promise<void> {
+    return this.quotationsRepository.delete(id, deletedBy);
   }
 }

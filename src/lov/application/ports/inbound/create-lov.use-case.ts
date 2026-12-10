@@ -1,5 +1,6 @@
-import { CreateListOfValuesDto } from '@lov/presenters/dto/create-lov.dto';
+import { CreateLovCommand } from '@lov/application/commands/lov.commands';
+import { ListOfValues } from '@lov/domain/entities/lov';
 
 export abstract class CreateLovUseCase {
-  abstract execute(createListOfValuesDto: CreateListOfValuesDto);
+  abstract execute(command: CreateLovCommand): Promise<ListOfValues>;
 }

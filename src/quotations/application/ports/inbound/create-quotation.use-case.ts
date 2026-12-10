@@ -1,9 +1,6 @@
-import { Quotations } from '@quotations/domain/quotations';
-import { CreateQuotationsDto } from '@quotations/presenters/dto/create-quotations.dto';
+import { CreateQuotationCommand } from '@quotations/application/commands/quotation.commands';
+import { QuotationView } from '@quotations/application/read-models/quotation-view';
 
 export abstract class CreateQuotationUseCase {
-  abstract execute(
-    createQuotationsDto: CreateQuotationsDto,
-    manager?,
-  ): Promise<Quotations>;
+  abstract execute(command: CreateQuotationCommand): Promise<QuotationView>;
 }

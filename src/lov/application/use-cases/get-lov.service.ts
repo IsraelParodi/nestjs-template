@@ -1,19 +1,18 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ListOfValuesRepository } from '../ports/outbound/lov.repository';
+import { Injectable } from '@nestjs/common';
+import { ListOfValues } from '@lov/domain/entities/lov';
+import { LovNotFoundError } from '@lov/domain/errors/lov.errors';
 import { GetLovUseCase } from '../ports/inbound/get-lov.use-case';
+import { ListOfValuesRepository } from '../ports/outbound/lov.repository';
 
 @Injectable()
 export class GetLovService implements GetLovUseCase {
-  private readonly logger: Logger = new Logger(GetLovService.name);
-
   constructor(
-    private readonly listOfValuesRepositoryPort: ListOfValuesRepository,
+    private readonly listOfValuesRepository: ListOfValuesRepository,
   ) {}
 
-  async execute(key: string) {
-    const lov = await this.listOfValuesRepositoryPort.findByKey(key);
-
-    if (!lov) throw new NotFoundException(`LOV with key=${key} not found`);
+  async execute(key: string): Promise<ListOfValues> {
+    const lov = await this.listOfValuesRepository.findByKey(key);
+    if (!lov) throw LovNotFoundError.withKey(key);
 
     return lov;
   }

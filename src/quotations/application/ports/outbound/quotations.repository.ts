@@ -1,26 +1,13 @@
-import { PaginatedResult } from '@common/infrastructure/interfaces/commons.interface';
-import { Quotations } from '@quotations/domain/quotations';
-import { PaginationQueryQuotationsDto } from '@quotations/presenters/dto/pagination-query-quotations.dto';
+import { PaginatedResult } from '@shared/application/pagination';
+import { Quotations } from '@quotations/domain/entities/quotation';
+import { ListQuotationsQuery } from '../../commands/quotation.commands';
 
 export abstract class QuotationsRepository {
   abstract findById(id: number): Promise<Quotations | null>;
   abstract findAllPaginated(
-    options: PaginationQueryQuotationsDto,
+    query: ListQuotationsQuery,
   ): Promise<PaginatedResult<Quotations>>;
-  abstract save(user: Quotations, manager?): Promise<Quotations>;
-  abstract update(repository: Quotations): Promise<Quotations>;
+  abstract save(quotation: Quotations): Promise<Quotations>;
   abstract delete(id: number, deletedBy?: number): Promise<void>;
   abstract deleteMany(ids: number[], deletedBy?: number): Promise<void>;
-}
-
-export interface PaginationOptions {
-  page: number;
-  limit: number;
-  sortOrder?: 'ASC' | 'DESC';
-  filters?: FindQuotationsOptions;
-}
-
-export interface FindQuotationsOptions {
-  name?: string;
-  lastname?: string;
 }

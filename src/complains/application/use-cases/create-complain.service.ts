@@ -1,152 +1,116 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { CountryRepository } from '@localities/application/ports/outbound/country.repository';
-import { EmailSender } from '@notifications/application/ports/outbound/email.sender';
-import { UserRepository } from '@users/application/ports/outbound/user.repository';
+import { Injectable } from '@nestjs/common';
+import { EventBus } from '@shared/application/events';
+import { UnitOfWork } from '@shared/application/ports';
 import { Complains } from '@complains/domain/entities/complains';
+import {
+  ComplainerCountryNotFoundError,
+  ComplainerStateNotFoundError,
+  UnknownCatalogValueError,
+} from '@complains/domain/errors/complains.errors';
+import { assertValidDocumentNumber } from '@complains/domain/value-objects/document-number.vo';
+import { ComplaintFiledEvent } from '@complains/public-api/events/complaint-filed.event';
+import { FileComplaintCommand } from '../commands/complaint.commands';
 import { CreateComplainUseCase } from '../ports/inbound/create-complain.use-case';
-import { CreateComplainsDto } from '@complains/presenters/dto/create-complains.dto';
-import { StateRepository } from '@localities/application/ports/outbound/state.repository';
-import { ListOfValuesRepository } from '@lov/application/ports/outbound/lov.repository';
-import { NotificationChannel } from '@notifications/domain/value-objects/notification-channel.vo';
-import { EmailTemplate } from '@notifications/domain/value-objects/email-template.vo';
+import { Catalog, CatalogValue } from '../ports/outbound/catalog.port';
 import { ComplainsRepository } from '../ports/outbound/complains.repository';
-import { ComplainsPrefixCode } from '@complains/infrastructure/enums/complains-prefix-code.enum';
+import { Locations } from '../ports/outbound/locations.port';
+import { ComplaintView } from '../read-models/complaint-view';
+import { ComplaintViewAssembler } from '../read-models/complaint-view.assembler';
 
 @Injectable()
 export class CreateComplainService implements CreateComplainUseCase {
-  private readonly logger: Logger = new Logger(CreateComplainService.name);
-
   constructor(
-    private readonly userRepository: UserRepository,
-    private readonly countryRepository: CountryRepository,
-    private readonly stateRepository: StateRepository,
-    private readonly listOfValuesRepository: ListOfValuesRepository,
     private readonly complainsRepository: ComplainsRepository,
-    private readonly emailRepository: EmailSender,
+    private readonly catalog: Catalog,
+    private readonly locations: Locations,
+    private readonly assembler: ComplaintViewAssembler,
+    private readonly unitOfWork: UnitOfWork,
+    private readonly eventBus: EventBus,
   ) {}
 
-  async execute(createComplainsDto: CreateComplainsDto): Promise<Complains> {
-    const {
-      documentNumber,
-      complainerState,
-      complainerCountry,
-      type: typeId,
-      currency: currencyId,
-      createdBy: userCreator,
-      serviceType: serviceTypeId,
-      documentType: documentTypeId,
-    } = createComplainsDto;
-
-    const [creator, country, state, documentType, serviceType, currency, type] =
+  async execute(command: FileComplaintCommand): Promise<ComplaintView> {
+    const [country, state, documentType, serviceType, currency, type] =
       await Promise.all([
-        userCreator && this.userRepository.findById(userCreator),
-        complainerCountry && this.countryRepository.findById(complainerCountry),
-        complainerState &&
-          this.stateRepository.findByCountryAndStateId(
-            complainerCountry,
-            complainerState,
-          ),
-        documentTypeId &&
-          this.listOfValuesRepository.findChildByKey(
-            'document_type',
-            documentTypeId,
-          ),
-        serviceTypeId &&
-          this.listOfValuesRepository.findChildByKey(
-            'service_type',
-            serviceTypeId,
-          ),
-        currencyId &&
-          this.listOfValuesRepository.findChildByKey('currency', currencyId),
-        typeId &&
-          this.listOfValuesRepository.findChildByKey('complaint_type', typeId),
+        this.locations.findCountry(command.complainerCountryId),
+        this.locations.findState(
+          command.complainerCountryId,
+          command.complainerStateId,
+        ),
+        this.catalogValue('document_type', command.documentTypeId),
+        this.catalogValue('service_type', command.serviceTypeId),
+        this.catalogValue('currency', command.currencyId),
+        this.catalogValue('complaint_type', command.typeId),
       ]);
 
-    this.logger.debug(`Creator found: ${JSON.stringify(creator)}`);
+    if (!country) {
+      throw new ComplainerCountryNotFoundError(command.complainerCountryId);
+    }
+    if (!state)
+      throw new ComplainerStateNotFoundError(command.complainerStateId);
 
-    this.validateDocumentNumber(documentType.name, documentNumber);
+    assertValidDocumentNumber(documentType.name, command.documentNumber);
 
-    const complains = new Complains();
+    const complaint = new Complains();
+    complaint.nationalTaxpayerRegistry = command.nationalTaxpayerRegistry;
+    complaint.companyName = command.companyName;
+    complaint.documentType = documentType.name;
+    complaint.documentNumber = command.documentNumber;
+    complaint.complainerName = command.complainerName;
+    complaint.complainerAddress = command.complainerAddress;
+    complaint.complainerDistrict = command.complainerDistrict;
+    complaint.complainerPhone = command.complainerPhone;
+    complaint.complainerPhoneCode = command.complainerPhoneCode;
+    complaint.complainerEmail = command.complainerEmail;
+    complaint.complainerCountryId = command.complainerCountryId;
+    complaint.complainerStateId = command.complainerStateId;
+    complaint.serviceType = serviceType.name;
+    complaint.currency = currency.name;
+    complaint.amountComplained = command.amountComplained;
+    complaint.description = command.description;
+    complaint.type = type.detail;
+    complaint.detail = command.detail;
+    complaint.request = command.request;
+    complaint.emailsCopied = command.emailsCopied;
 
-    Object.assign(complains, createComplainsDto);
-    complains.complainerState = state;
-    complains.complainerCountry = country;
-    complains.documentType = documentType.name;
-    complains.serviceType = serviceType.name;
-    complains.currency = currency.name;
-    complains.type = type.detail;
+    // The code derives from the generated id: both writes must succeed together.
+    const filed = await this.unitOfWork.runInTransaction(async () => {
+      const saved = await this.complainsRepository.save(complaint);
+      saved.assignCode();
+      return this.complainsRepository.save(saved);
+    });
 
-    const complainsSaved = await this.complainsRepository.save(complains);
-
-    const complaisCodeaux = complainsSaved.id.toString().padStart(8, '0');
-    const complainsCode = `${ComplainsPrefixCode.BOOK}-${complaisCodeaux}`;
-
-    complainsSaved.code = complainsCode;
-
-    const complainsCreated =
-      await this.complainsRepository.update(complainsSaved);
-
-    await Promise.all([
-      this.emailRepository.send({
-        channel: NotificationChannel.EMAIL,
-        recipient: complainsCreated.complainerEmail,
-        subject: 'Melvan - Reclamo enviado',
-        templateId: EmailTemplate.USER_COMPLAIN,
-        message: { body: {} },
+    await this.eventBus.publish(
+      new ComplaintFiledEvent({
+        complaintId: filed.id,
+        code: filed.code,
+        nationalTaxpayerRegistry: filed.nationalTaxpayerRegistry,
+        companyName: filed.companyName,
+        documentNumber: filed.documentNumber,
+        complainerName: filed.complainerName,
+        complainerAddress: filed.complainerAddress,
+        complainerStateName: state.name,
+        complainerCountryName: country.name,
+        complainerPhone: filed.complainerPhone,
+        complainerEmail: filed.complainerEmail,
+        serviceType: filed.serviceType,
+        amountComplained: filed.amountComplained,
+        description: filed.description,
+        type: filed.type,
+        detail: filed.detail,
+        request: filed.request,
       }),
-      this.emailRepository.send({
-        channel: NotificationChannel.EMAIL,
-        recipient: complainsCreated.complainerEmail,
-        subject: 'Melvan - Nuevo reclamo',
-        templateId: EmailTemplate.MELVAN_COMPLAIN,
-        message: {
-          body: {
-            nationalTaxpayerRegistry: complainsCreated.nationalTaxpayerRegistry,
-            companyName: complainsCreated.companyName,
-            documentNumber: complainsCreated.documentNumber,
-            name: complainsCreated.complainerName,
-            address: complainsCreated.complainerAddress,
-            state: complainsCreated.complainerState?.name,
-            country: complainsCreated.complainerCountry?.name,
-            phone: complainsCreated.complainerPhone,
-            email: complainsCreated.complainerEmail,
-            serviceType: complainsCreated.serviceType,
-            amount: complainsCreated.amountComplained,
-            description: complainsCreated.description,
-            complainType: complainsCreated.type,
-            detail: complainsCreated.detail,
-            request: complainsCreated.request,
-          },
-        },
-      }),
-    ]);
+    );
 
-    return this.complainsRepository.findById(complainsCreated.id);
+    const reloaded = await this.complainsRepository.findById(filed.id);
+    return { complaint: reloaded, country, state };
   }
 
-  private validateDocumentNumber(
-    documentType: string,
-    documentNumber: string,
-  ): void {
-    const patterns: Record<string, RegExp> = {
-      DNI: /^\d{8}$/,
-      RUC: /^(10|20)\d{9}$/,
-      CE: /^\d{20}$/,
-    };
-
-    const expectedLengths: Record<string, number> = {
-      DNI: 8,
-      RUC: 11,
-      CE: 20,
-    };
-
-    const regex = patterns[documentType];
-    const expectedLength = expectedLengths[documentType];
-
-    if (!regex.test(documentNumber)) {
-      throw new BadRequestException(
-        `documentNumber must contain only numbers and have ${expectedLength} digits for documentType "${documentType}".`,
-      );
-    }
+  private async catalogValue(
+    catalog: string,
+    valueId: number,
+  ): Promise<CatalogValue> {
+    const value = await this.catalog.findValueById(catalog, valueId);
+    if (!value) throw new UnknownCatalogValueError(catalog, valueId);
+    return value;
   }
 }

@@ -1,15 +1,25 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ComplainsRepository } from '../ports/outbound/complains.repository';
+import { Injectable } from '@nestjs/common';
+import { PageRequest, PaginatedResult } from '@shared/application/pagination';
 import { ListComplainsUseCase } from '../ports/inbound/list-complains.use-case';
-import { PaginationQueryDto } from '@common/presenters/dto/pagination-query.dto.ts';
+import { ComplainsRepository } from '../ports/outbound/complains.repository';
+import { ComplaintView } from '../read-models/complaint-view';
+import { ComplaintViewAssembler } from '../read-models/complaint-view.assembler';
 
 @Injectable()
 export class ListComplainService implements ListComplainsUseCase {
-  private readonly logger: Logger = new Logger(ListComplainService.name);
+  constructor(
+    private readonly complainsRepository: ComplainsRepository,
+    private readonly assembler: ComplaintViewAssembler,
+  ) {}
 
-  constructor(private readonly complainsRepository: ComplainsRepository) {}
-
-  async execute(paginationQueryDto: PaginationQueryDto) {
-    return this.complainsRepository.findAllPaginated(paginationQueryDto);
+  async execute({
+    page,
+    limit,
+  }: PageRequest): Promise<PaginatedResult<ComplaintView>> {
+    const result = await this.complainsRepository.findAllPaginated({
+      page,
+      limit,
+    });
+    return { ...result, data: await this.assembler.toViews(result.data) };
   }
 }

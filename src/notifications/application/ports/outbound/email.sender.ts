@@ -1,7 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { SendEmailType } from '@notifications/infrastructure/types/send-email.type';
+import { EmailMessage } from './messages';
 
-@Injectable()
 export abstract class EmailSender {
-  abstract send(params: SendEmailType): Promise<void>;
+  /** @throws ExternalServiceError when the provider rejects the message. */
+  abstract send(message: EmailMessage): Promise<void>;
 }

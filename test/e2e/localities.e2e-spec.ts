@@ -1,4 +1,4 @@
-import { LocalitiesController } from '@localities/presenters/http/localities.controller';
+import { LocalitiesController } from '@localities/presentation/http/localities.controller';
 import { getRequest } from '../tests.helper';
 
 const expectedCountryShape = {

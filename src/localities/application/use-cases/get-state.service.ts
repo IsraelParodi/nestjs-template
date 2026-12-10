@@ -1,23 +1,20 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { State } from '@localities/domain/entities/state';
-import { StateRepository } from '../ports/outbound/state.repository';
+import { StateNotFoundError } from '@localities/domain/errors/state-not-found.error';
 import { GetStateUseCase } from '../ports/inbound/get-state.use-case';
+import { StateRepository } from '../ports/outbound/state.repository';
 
 @Injectable()
 export class GetStateService implements GetStateUseCase {
-  private readonly logger: Logger = new Logger(GetStateService.name);
-
-  constructor(private readonly stateRepositoryPort: StateRepository) {}
+  constructor(private readonly stateRepository: StateRepository) {}
 
   async execute(countryId: number, stateId: number): Promise<State> {
-    const state = await this.stateRepositoryPort.findByCountryAndStateId(
+    const state = await this.stateRepository.findByCountryAndStateId(
       countryId,
       stateId,
     );
 
-    if (!state) {
-      throw new NotFoundException(`State with ID ${stateId} not found`);
-    }
+    if (!state) throw new StateNotFoundError(stateId);
 
     return state;
   }

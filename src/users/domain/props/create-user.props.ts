@@ -1,6 +1,5 @@
 import { Role } from '../entities/role';
 import { Email } from '../value-objects/email.vo';
-import { Country } from '@localities/domain/entities/country';
 
 export interface CreateUserProps {
   email: Email;
@@ -10,7 +9,8 @@ export interface CreateUserProps {
   lastname: string;
   businessTaxId: string;
   legalName: string;
-  country: Country;
+  /** Reference to a country owned by the Localities module. */
+  countryId?: number;
   phone?: string;
   address?: string;
   createdAt?: Date;

@@ -1,3 +1,3 @@
 export abstract class DeleteLovUseCase {
-  abstract execute(id: number);
+  abstract execute(id: number): Promise<void>;
 }

@@ -3,8 +3,8 @@ import { AppModule } from '../src/app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as request from 'supertest';
-import { WrapResponseInterceptor } from '@common/infrastructure/interceptors/wrap-response.interceptor';
-import { TimeoutInterceptor } from '@common/infrastructure/interceptors/timeout.interceptor';
+import { WrapResponseInterceptor } from '@shared/infrastructure/http/interceptors/wrap-response.interceptor';
+import { TimeoutInterceptor } from '@shared/infrastructure/http/interceptors/timeout.interceptor';
 import * as sgMail from '@sendgrid/mail';
 
 jest.mock('@sendgrid/mail', () => ({

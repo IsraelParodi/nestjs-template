@@ -1,21 +1,12 @@
-import { PaginatedResult } from '@common/infrastructure/interfaces/commons.interface';
-import { ContactUs } from '@contact-us/domain/contact-us';
+import { PageRequest, PaginatedResult } from '@shared/application/pagination';
+import { ContactUs } from '@contact-us/domain/entities/contact-us';
 
 export abstract class ContactUsRepository {
   abstract findById(id: number): Promise<ContactUs | null>;
   abstract findAllPaginated(
-    options: PaginationOptions,
+    options: PageRequest,
   ): Promise<PaginatedResult<ContactUs>>;
-  abstract save(user: ContactUs): Promise<ContactUs>;
-  abstract delete(contactUsId: number, deletedBy?: number): Promise<void>;
-  abstract deleteMany(
-    contactUsIds: number[],
-    deletedBy?: number,
-  ): Promise<void>;
-}
-
-export interface PaginationOptions {
-  page: number;
-  limit: number;
-  sortOrder?: 'ASC' | 'DESC';
+  abstract save(contactUs: ContactUs): Promise<ContactUs>;
+  abstract delete(id: number, deletedBy?: number): Promise<void>;
+  abstract deleteMany(ids: number[], deletedBy?: number): Promise<void>;
 }

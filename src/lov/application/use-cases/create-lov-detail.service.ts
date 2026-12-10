@@ -1,45 +1,33 @@
-import { CreateListOfValuesDetailDto } from '@lov/presenters/dto/create-lov-detail.dto';
-import { Injectable, Logger } from '@nestjs/common';
-import { ListOfValuesRepository } from '../ports/outbound/lov.repository';
-import { UserRepository } from '@users/application/ports/outbound/user.repository';
+import { Injectable } from '@nestjs/common';
+import { userReference } from '@shared/domain/user-reference';
 import { ListOfValuesDetail } from '@lov/domain/entities/lov-detail';
-import { ListOfValuesDetailRepository } from '../ports/outbound/lov-detail.repository';
+import { LovNotFoundError } from '@lov/domain/errors/lov.errors';
+import { CreateLovDetailCommand } from '../commands/lov.commands';
 import { CreateLovDetailUseCase } from '../ports/inbound/create-lov-detail.use-case';
+import { ListOfValuesDetailRepository } from '../ports/outbound/lov-detail.repository';
+import { ListOfValuesRepository } from '../ports/outbound/lov.repository';
 
 @Injectable()
 export class CreateLovDetailService implements CreateLovDetailUseCase {
-  private readonly logger: Logger = new Logger(CreateLovDetailService.name);
-
   constructor(
     private readonly listOfValuesRepository: ListOfValuesRepository,
-    private readonly listOfValuesDetailRepositoryPort: ListOfValuesDetailRepository,
-    private readonly userRepositoryPort: UserRepository,
+    private readonly listOfValuesDetailRepository: ListOfValuesDetailRepository,
   ) {}
 
   async execute(
-    createListOfValuesDto: CreateListOfValuesDetailDto,
     key: string,
-  ) {
-    const { createdBy: userCreator } = createListOfValuesDto;
+    command: CreateLovDetailCommand,
+  ): Promise<ListOfValuesDetail> {
+    const listOfValues = await this.listOfValuesRepository.findByKey(key);
+    if (!listOfValues) throw LovNotFoundError.withKey(key);
 
-    const [creator, listOfValuesKey] = await Promise.all([
-      userCreator && this.userRepositoryPort.findById(userCreator),
-      key && this.listOfValuesRepository.findByKey(key),
-    ]);
+    const detail = new ListOfValuesDetail();
+    detail.key = listOfValues;
+    detail.name = command.name;
+    detail.detail = command.detail;
+    detail.createdBy = userReference(command.createdBy);
 
-    this.logger.debug(`Creator found: ${JSON.stringify(creator)}`);
-
-    const listOfValuesDetail = new ListOfValuesDetail();
-    listOfValuesDetail.key = listOfValuesKey;
-    listOfValuesDetail.name = createListOfValuesDto.name;
-    listOfValuesDetail.detail = createListOfValuesDto.detail;
-    listOfValuesDetail.createdBy = creator;
-
-    const listOfValuesCreated =
-      await this.listOfValuesDetailRepositoryPort.save(listOfValuesDetail);
-
-    return this.listOfValuesDetailRepositoryPort.findById(
-      listOfValuesCreated.id,
-    );
+    const created = await this.listOfValuesDetailRepository.save(detail);
+    return this.listOfValuesDetailRepository.findById(created.id);
   }
 }

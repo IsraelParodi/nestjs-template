@@ -1,4 +1,4 @@
-import { PaginatedResult } from '@common/infrastructure/interfaces/commons.interface';
+import { PageRequest, PaginatedResult } from '@shared/application/pagination';
 import { State } from '@localities/domain/entities/state';
 
 export abstract class StateRepository {
@@ -6,13 +6,9 @@ export abstract class StateRepository {
     countryId: number,
     stateId: number,
   ): Promise<State | null>;
+  abstract findByIds(ids: number[]): Promise<State[]>;
   abstract findAllPaginated(
     countryId: number,
-    options: PaginationOptions,
+    options: PageRequest,
   ): Promise<PaginatedResult<State>>;
-}
-
-export interface PaginationOptions {
-  page: number;
-  limit: number;
 }

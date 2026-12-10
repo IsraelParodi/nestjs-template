@@ -1,5 +1,5 @@
-import { ResetPasswordDto } from '@iam/presenters/dto/iam/reset-password.dto';
+import { ResetPasswordCommand } from '@iam/application/commands/authentication/reset-password.command';
 
 export abstract class ResetPasswordUseCase {
-  abstract execute({ token, password }: ResetPasswordDto);
+  abstract execute(command: ResetPasswordCommand): Promise<void>;
 }

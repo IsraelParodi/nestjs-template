@@ -1,7 +1,6 @@
-import { ComplainsStatus } from '@complains/infrastructure/enums/complains-status.enum';
-import { Country } from '@localities/domain/entities/country';
-import { State } from '@localities/domain/entities/state';
-import { User } from '@users/domain/entities/user';
+import { UserReference } from '@shared/domain/user-reference';
+import { ComplaintBook } from '../value-objects/complaint-book.vo';
+import { ComplainsStatus } from '../value-objects/complaint-status.vo';
 
 export class Complains {
   public code: string;
@@ -16,8 +15,9 @@ export class Complains {
   public complainerPhone: string;
   public complainerPhoneCode: string;
   public complainerEmail: string;
-  public complainerState: State;
-  public complainerCountry: Country;
+  /** References to the Localities module, by id only. */
+  public complainerStateId: number;
+  public complainerCountryId: number;
   public serviceType: string;
   public currency: string;
   public amountComplained: number;
@@ -26,9 +26,14 @@ export class Complains {
   public detail: string;
   public request: string;
   public emailsCopied: string[] = [];
-  public updatedBy?: User;
+  public updatedBy?: UserReference;
   public createdAt?: Date;
   public updatedAt?: Date;
 
   constructor(public id?: number) {}
+
+  /** Assigns the public code once the complaint has an identity. */
+  assignCode(book: ComplaintBook = ComplaintBook.BOOK): void {
+    this.code = `${book}-${this.id.toString().padStart(8, '0')}`;
+  }
 }

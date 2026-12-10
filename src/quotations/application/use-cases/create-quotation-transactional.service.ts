@@ -1,26 +1,26 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { CreateQuotationsDto } from '@quotations/presenters/dto/create-quotations.dto';
-import { Quotations } from '@quotations/domain/quotations';
-import { UnitOfWorkPort } from '@common/application/ports/outbound/unit-of-work.port';
+import { Injectable } from '@nestjs/common';
+import { UnitOfWork } from '@shared/application/ports';
+import { CreateQuotationCommand } from '../commands/quotation.commands';
 import { CreateQuotationTransactionalUseCase } from '../ports/inbound/create-quotation-transactional.use-case';
 import { CreateQuotationUseCase } from '../ports/inbound/create-quotation.use-case';
+import { QuotationView } from '../read-models/quotation-view';
 
+/**
+ * Decorates the create use case with a transaction boundary. The inner use
+ * case is unaware of it: repositories join the transaction transparently.
+ */
 @Injectable()
 export class CreateQuotationTransactionalService
   implements CreateQuotationTransactionalUseCase
 {
-  private readonly logger = new Logger(
-    CreateQuotationTransactionalService.name,
-  );
-
   constructor(
-    private readonly createQuotationUseCase: CreateQuotationUseCase,
-    private readonly unitOfWork: UnitOfWorkPort,
+    private readonly createQuotation: CreateQuotationUseCase,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async execute(dto: CreateQuotationsDto): Promise<Quotations> {
-    return this.unitOfWork.execute((manager) =>
-      this.createQuotationUseCase.execute(dto, manager),
+  execute(command: CreateQuotationCommand): Promise<QuotationView> {
+    return this.unitOfWork.runInTransaction(() =>
+      this.createQuotation.execute(command),
     );
   }
 }

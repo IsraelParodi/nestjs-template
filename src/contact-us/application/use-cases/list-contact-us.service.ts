@@ -1,21 +1,26 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ContactUs } from '@contact-us/domain/contact-us';
+import { Injectable } from '@nestjs/common';
+import { PageRequest, PaginatedResult } from '@shared/application/pagination';
 import { ListContactUsUseCase } from '../ports/inbound/list-contact-us.use-case';
-import { PaginatedResult } from '@common/infrastructure/interfaces/commons.interface';
-import {
-  ContactUsRepository,
-  PaginationOptions,
-} from '../ports/outbound/contact-us.repository';
+import { ContactUsRepository } from '../ports/outbound/contact-us.repository';
+import { ContactUsView } from '../read-models/contact-us-view';
+import { ContactUsViewAssembler } from '../read-models/contact-us-view.assembler';
 
 @Injectable()
 export class ListContactUsService implements ListContactUsUseCase {
-  private readonly logger: Logger = new Logger(ListContactUsService.name);
+  constructor(
+    private readonly contactUsRepository: ContactUsRepository,
+    private readonly assembler: ContactUsViewAssembler,
+  ) {}
 
-  constructor(private readonly contactUsRepository: ContactUsRepository) {}
+  async execute({
+    page,
+    limit,
+  }: PageRequest): Promise<PaginatedResult<ContactUsView>> {
+    const result = await this.contactUsRepository.findAllPaginated({
+      page,
+      limit,
+    });
 
-  async execute(
-    options: PaginationOptions,
-  ): Promise<PaginatedResult<ContactUs>> {
-    return this.contactUsRepository.findAllPaginated(options);
+    return { ...result, data: await this.assembler.toViews(result.data) };
   }
 }

@@ -1,39 +1,34 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  Query,
-  ParseIntPipe,
+  Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
 } from '@nestjs/common';
-
-import { Auth } from '@iam/infrastructure/decorators/auth.decorator';
-import { Roles } from '@iam/infrastructure/decorators/roles.decorator';
-import { AuthType } from '@iam/infrastructure/enum/auth-type.enum';
-
-import { PaginationQueryUsersDto } from '../dto/request/pagination-query-users.dto';
-import { CreateUserDto } from '../dto/request/create-user.dto';
-import { UpdateUserDto } from '../dto/request/update-user.dto';
-import { UserResponseDto } from '../dto/response/get-user.response.dto';
-
-import { CreateUserUseCase } from '@users/application/ports/inbound/create-user.use-case';
-import { GetUserUseCase } from '@users/application/ports/inbound/get-user.use-case';
-import { ListUsersUseCase } from '@users/application/ports/inbound/list-users.use-case';
-import { UpdateUserUseCase } from '@users/application/ports/inbound/update-user.use-case';
-import { DeleteUserUseCase } from '@users/application/ports/inbound/delete-user.use-case';
-import { DeleteManyUsersUseCase } from '@users/application/ports/inbound/delete-many-users.use-case';
-
-import { CreateUserCommand } from '@users/application/commands/create-user.command';
-import { UpdateUserCommand } from '@users/application/commands/update-user.command';
-import { RoleEnum } from '@common/infrastructure/enums/role.enum';
-import { DeleteManyDto } from '@common/presenters/dto/delete-many.dto';
-import { ActiveUser } from '@iam/infrastructure/decorators/active-user.decorator';
-import { ListUsersQuery } from '@users/application/queries/list-users.query';
+import {
+  ActiveUser,
+  Auth,
+  AuthType,
+  RoleEnum,
+  Roles,
+} from '@shared/infrastructure/http/auth';
+import { DeleteManyDto } from '@shared/infrastructure/http/dto';
+import { CreateUserUseCase } from '@users/application/ports/inbound/users/create-user.use-case';
+import { DeleteManyUsersUseCase } from '@users/application/ports/inbound/users/delete-many-users.use-case';
+import { DeleteUserUseCase } from '@users/application/ports/inbound/users/delete-user.use-case';
+import { GetUserUseCase } from '@users/application/ports/inbound/users/get-user.use-case';
+import { ListUsersUseCase } from '@users/application/ports/inbound/users/list-users.use-case';
+import { UpdateUserUseCase } from '@users/application/ports/inbound/users/update-user.use-case';
+import { CreateUserDto } from './dto/users/create-user.dto';
+import { PaginationQueryUsersDto } from './dto/users/pagination-query-users.dto';
+import { UpdateUserDto } from './dto/users/update-user.dto';
+import { UserResponseDto } from './dto/users/user.response.dto';
 
 @Auth(AuthType.Bearer)
 @Controller('users')
@@ -49,71 +44,64 @@ export class UsersController {
 
   @Roles(RoleEnum.Admin)
   @Post()
-  async create(@Body() dto: CreateUserDto, @ActiveUser() activeUser) {
-    const command: CreateUserCommand = {
+  async create(
+    @Body() dto: CreateUserDto,
+    @ActiveUser('sub') activeUserId: number,
+  ) {
+    const view = await this.createUserUseCase.execute({
       ...dto,
-      createdBy: activeUser.sub,
-    };
-
-    const user = await this.createUserUseCase.execute(command);
-    return new UserResponseDto(user);
+      createdBy: activeUserId,
+    });
+    return new UserResponseDto(view);
   }
 
   @Get()
   async findAll(
     @Query() { page = 1, limit = 10, ...filters }: PaginationQueryUsersDto,
   ) {
-    const query: ListUsersQuery = {
+    const result = await this.listUsersUseCase.execute({
       page,
       limit,
       name: filters?.name,
       lastname: filters?.lastname,
       roleId: Number(filters?.roleId),
-    };
-
-    const result = await this.listUsersUseCase.execute(query);
+    });
 
     return {
       ...result,
-      data: result.data.map((user) => new UserResponseDto(user)),
+      data: result.data.map((view) => new UserResponseDto(view)),
     };
   }
 
   @Get(':id')
   async findOne(@Param('id', ParseIntPipe) id: number) {
-    const user = await this.getUserUseCase.execute(id);
-    return new UserResponseDto(user);
+    return new UserResponseDto(await this.getUserUseCase.execute(id));
   }
 
   @Patch(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
-    @ActiveUser() activeUser,
+    @ActiveUser('sub') activeUserId: number,
   ) {
-    const command: UpdateUserCommand = {
+    const view = await this.updateUserUseCase.execute(id, {
       ...dto,
-      updatedBy: activeUser.sub,
-    };
-
-    const user = await this.updateUserUseCase.execute(id, command);
-    return new UserResponseDto(user);
+      updatedBy: activeUserId,
+    });
+    return new UserResponseDto(view);
   }
 
   @Delete(':id')
-  async remove(
-    @Param('id', ParseIntPipe) id: number,
-    @ActiveUser() activeUser,
-  ) {
-    await this.deleteUserUseCase.execute(id, activeUser.sub);
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    await this.deleteUserUseCase.execute(id);
     return { message: 'Deleted Successfully', id };
   }
 
   @Roles(RoleEnum.Admin)
   @Post('massive-delete')
   @HttpCode(HttpStatus.OK)
-  async removeMany(@Body() dto: DeleteManyDto, @ActiveUser() activeUser) {
-    await this.deleteManyUsersUseCase.execute(dto.ids, activeUser.sub);
+  async removeMany(@Body() dto: DeleteManyDto) {
+    await this.deleteManyUsersUseCase.execute(dto.ids);
     return { message: 'Deleted Successfully', ids: dto.ids };
   }
 }

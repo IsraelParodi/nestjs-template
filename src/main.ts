@@ -1,8 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
-import { TimeoutInterceptor } from './common/infrastructure/interceptors/timeout.interceptor';
-import { WrapResponseInterceptor } from './common/infrastructure/interceptors/wrap-response.interceptor';
+import { TimeoutInterceptor } from '@shared/infrastructure/http/interceptors/timeout.interceptor';
+import { WrapResponseInterceptor } from '@shared/infrastructure/http/interceptors/wrap-response.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

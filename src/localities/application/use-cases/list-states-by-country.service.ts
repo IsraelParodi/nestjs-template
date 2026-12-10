@@ -1,24 +1,17 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PaginationQueryDto } from '@common/presenters/dto/pagination-query.dto.ts';
-import { PaginatedResult } from '@common/infrastructure/interfaces/commons.interface';
+import { Injectable } from '@nestjs/common';
+import { PageRequest, PaginatedResult } from '@shared/application/pagination';
 import { State } from '@localities/domain/entities/state';
+import { ListStatesByCountryUseCase } from '../ports/inbound/list-states-by-country.use-case';
 import { StateRepository } from '../ports/outbound/state.repository';
 
 @Injectable()
-export class ListStatesByCountryService {
-  private readonly logger: Logger = new Logger(ListStatesByCountryService.name);
+export class ListStatesByCountryService implements ListStatesByCountryUseCase {
+  constructor(private readonly stateRepository: StateRepository) {}
 
-  constructor(private readonly stateRepositoryPort: StateRepository) {}
-
-  async execute(
+  execute(
     countryId: number,
-    { page, limit }: PaginationQueryDto,
+    { page, limit }: PageRequest,
   ): Promise<PaginatedResult<State>> {
-    const states = await this.stateRepositoryPort.findAllPaginated(countryId, {
-      page,
-      limit,
-    });
-
-    return states;
+    return this.stateRepository.findAllPaginated(countryId, { page, limit });
   }
 }

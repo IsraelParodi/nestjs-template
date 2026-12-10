@@ -26,6 +26,10 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Architecture
+
+Modular monolith with hexagonal (ports & adapters) modules. See [ARCHITECTURE.md](./ARCHITECTURE.md) for the module map, inter-module communication rules (public API vs. integration events) and the layer boundaries enforced by ESLint.
+
 ## Project setup
 
 ```bash

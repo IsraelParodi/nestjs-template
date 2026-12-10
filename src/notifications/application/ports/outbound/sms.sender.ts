@@ -1,8 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { SendSmsType } from '@notifications/infrastructure/types/send-sms.type';
-import { MessageInstance } from 'twilio/lib/rest/api/v2010/account/message';
+import { SmsMessage } from './messages';
 
-@Injectable()
 export abstract class SmsSender {
-  abstract send(params: SendSmsType): Promise<MessageInstance>;
+  /** @throws ExternalServiceError when the provider rejects the message. */
+  abstract send(message: SmsMessage): Promise<void>;
 }

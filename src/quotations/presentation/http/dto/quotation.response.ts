@@ -1,0 +1,25 @@
+import { QuotationView } from '@quotations/application/read-models/quotation-view';
+
+export const toQuotationResponse = ({ quotation, country }: QuotationView) => ({
+  id: quotation.id,
+  name: quotation.name,
+  lastname: quotation.lastname,
+  userType: quotation.userType,
+  email: quotation.email,
+  phone: quotation.phone,
+  phoneCode: quotation.phoneCode,
+  transportType: quotation.transportType,
+  documentType: quotation.documentType,
+  documentNumber: quotation.documentNumber,
+  shippingType: quotation.shippingType,
+  cargoVolume: quotation.cargoVolume,
+  containerCode: quotation.containerCode,
+  origin: quotation.origin,
+  destination: quotation.destination,
+  country: country ?? undefined,
+  industryType: quotation.industryType,
+  createdBy: quotation.createdBy,
+  updatedBy: quotation.updatedBy,
+  createdAt: quotation.createdAt,
+  updatedAt: quotation.updatedAt,
+});

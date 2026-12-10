@@ -1,60 +1,38 @@
-import {
-  Inject,
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
-
 import * as twilio from 'twilio';
-
-import twilioConfig from '@notifications/infrastructure/config/twilio.config';
-import { MessageListInstanceCreateOptions } from 'twilio/lib/rest/api/v2010/account/message';
-import { SendSmsType } from '@notifications/infrastructure/types/send-sms.type';
+import { ExternalServiceError } from '@shared/domain/errors';
+import { SmsMessage } from '@notifications/application/ports/outbound/messages';
 import { SmsSender } from '@notifications/application/ports/outbound/sms.sender';
-import { NotificationChannel } from '@notifications/domain/value-objects/notification-channel.vo';
+import twilioConfig from '../../config/twilio.config';
 
 @Injectable()
-export class TwilioRepository implements SmsSender {
-  private readonly twilioClient: twilio.Twilio;
-  private readonly logger = new Logger(TwilioRepository.name);
+export class TwilioSmsSender implements SmsSender {
+  private readonly logger = new Logger(TwilioSmsSender.name);
+  private readonly client: twilio.Twilio;
 
   constructor(
     @Inject(twilioConfig.KEY)
-    private readonly twilioConfiguration: ConfigType<typeof twilioConfig>,
+    private readonly config: ConfigType<typeof twilioConfig>,
   ) {
-    this.twilioClient = twilio(
-      this.twilioConfiguration.apiAccountSid,
-      this.twilioConfiguration.apiToken,
-    );
+    this.client = twilio(config.apiAccountSid, config.apiToken);
   }
 
-  async send(params: SendSmsType) {
-    if (
-      params.channel == NotificationChannel.SMS &&
-      ['PROD', 'TEST'].includes(process.env.APP_ENV)
-    ) {
-      const { recipient, message } = params;
+  async send({ recipient, message }: SmsMessage) {
+    if (!this.config.enabled) return;
 
-      const paramsTwilioCreate: MessageListInstanceCreateOptions = {
+    try {
+      await this.client.messages.create({
         to: recipient,
-        from: this.twilioConfiguration.apiSender,
+        from: this.config.apiSender,
         body: message,
-      };
-
-      try {
-        const smsSent =
-          await this.twilioClient.messages.create(paramsTwilioCreate);
-        this.logger.log(`SMS sent successfully to ${recipient}`);
-
-        return smsSent;
-      } catch (error) {
-        this.logger.error(`Cannot send sms to ${recipient}`);
-        this.logger.error(`Error: ${JSON.stringify(error)}`);
-        throw new InternalServerErrorException(
-          `Cannot send sms to ${recipient}`,
-        );
-      }
+      });
+      this.logger.log(`SMS sent successfully to ${recipient}`);
+    } catch (error) {
+      this.logger.error(
+        `Cannot send sms to ${recipient}: ${JSON.stringify(error)}`,
+      );
+      throw new ExternalServiceError(`Cannot send sms to ${recipient}`);
     }
   }
 }

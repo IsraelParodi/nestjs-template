@@ -4,7 +4,7 @@ import { postRequest, signTestToken } from '../tests.helper';
 const password = process.env.PASSWORD_TEST;
 const passwordWrong = `${process.env.PASSWORD_TEST}0`;
 
-let accessToken: string;
+let _accessToken: string;
 let refreshToken: string;
 let forgetToken: string;
 
@@ -77,7 +77,7 @@ describe('[Feature] - Authentication - /authentication', () => {
         200,
       );
 
-      accessToken = response.body.payload.accessToken;
+      _accessToken = response.body.payload.accessToken;
       refreshToken = response.body.payload.refreshToken;
 
       expectedTokensShape(response.body.payload);

@@ -1,14 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ComplainsRepository } from '../ports/outbound/complains.repository';
+import { Injectable } from '@nestjs/common';
 import { DeleteComplainUseCase } from '../ports/inbound/delete-complain.use-case';
+import { ComplainsRepository } from '../ports/outbound/complains.repository';
 
 @Injectable()
 export class DeleteComplainService implements DeleteComplainUseCase {
-  private readonly logger: Logger = new Logger(DeleteComplainService.name);
-
   constructor(private readonly complainsRepository: ComplainsRepository) {}
 
-  async execute(id: number) {
+  execute(id: number): Promise<void> {
     return this.complainsRepository.delete(id);
   }
 }

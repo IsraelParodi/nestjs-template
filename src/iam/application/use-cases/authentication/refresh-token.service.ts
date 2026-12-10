@@ -1,63 +1,45 @@
+import { Injectable } from '@nestjs/common';
+import { UnauthorizedError } from '@shared/domain/errors';
+import { RefreshTokenRevokedError } from '@iam/domain/errors/iam.errors';
+import { RefreshTokenCommand } from '../../commands/authentication/refresh-token.command';
+import { RefreshTokenUseCase } from '../../ports/inbound/authentication/refresh-token.use-case';
+import { TokenSigner } from '../../ports/outbound/token-signer.port';
+import { UserAccounts } from '../../ports/outbound/user-accounts.port';
 import {
-  Inject,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { RefreshTokenDto } from '@iam/presenters/dto/iam/refresh-token.dto';
-import { JwtService } from '@nestjs/jwt';
-import jwtConfig from '@iam/infrastructure/config/jwt.config';
-import { ConfigType } from '@nestjs/config';
-import {
-  InvalidatedRefreshTokenError,
-  RefreshTokenIdsStorage,
-} from '@iam/infrastructure/refresh-token-ids.storage';
-import { ActiveUserData } from '@iam/infrastructure/interfaces/active-user-data.interface';
-import { AuthenticationService } from '../../services/authentication.service';
-import { UserRepository } from '@users/application/ports/outbound/user.repository';
+  AuthTokens,
+  AuthTokensService,
+} from '../../services/auth-tokens.service';
+import { RefreshTokenIdsStorage } from '../../services/refresh-token-ids.storage';
 
 @Injectable()
-export class RefreshTokenService implements RefreshTokenService {
-  private readonly logger: Logger = new Logger(RefreshTokenService.name);
-
+export class RefreshTokenService implements RefreshTokenUseCase {
   constructor(
-    private readonly userRepository: UserRepository,
-    private readonly jwtService: JwtService,
-    @Inject(jwtConfig.KEY)
-    private readonly jwtConfiguration: ConfigType<typeof jwtConfig>,
+    private readonly userAccounts: UserAccounts,
+    private readonly tokenSigner: TokenSigner,
     private readonly refreshTokenIdsStorage: RefreshTokenIdsStorage,
-    private readonly authenticationService: AuthenticationService,
+    private readonly authTokensService: AuthTokensService,
   ) {}
 
-  async execute(dto: RefreshTokenDto) {
+  async execute({ refreshToken }: RefreshTokenCommand): Promise<AuthTokens> {
     try {
-      const { sub, refreshTokenId } = await this.jwtService.verifyAsync<
-        Pick<ActiveUserData, 'sub'> & { refreshTokenId: string }
-      >(dto.refreshToken, {
-        secret: this.jwtConfiguration.secret,
-        audience: this.jwtConfiguration.audience,
-        issuer: this.jwtConfiguration.issuer,
-      });
-      let user;
+      const { sub, refreshTokenId } =
+        await this.tokenSigner.verifyRefreshToken(refreshToken);
 
       const isValid = await this.refreshTokenIdsStorage.validate(
         sub,
         refreshTokenId,
       );
+      if (!isValid) throw new UnauthorizedError();
 
-      if (isValid) {
-        user = await this.userRepository.findById(sub);
-        await this.refreshTokenIdsStorage.invalidate(user.id);
-      } else {
-        throw new UnauthorizedException('Refresh token is invalid');
-      }
+      const account = await this.userAccounts.findById(sub);
+      if (!account) throw new UnauthorizedError();
 
-      return this.authenticationService.generateTokens(user);
+      await this.refreshTokenIdsStorage.invalidate(account.id);
+
+      return await this.authTokensService.generateTokens(account);
     } catch (error) {
-      if (error instanceof InvalidatedRefreshTokenError) {
-        throw new UnauthorizedException('Access denied');
-      }
-      throw new UnauthorizedException();
+      if (error instanceof RefreshTokenRevokedError) throw error;
+      throw new UnauthorizedError();
     }
   }
 }

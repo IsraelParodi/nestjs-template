@@ -1,15 +1,21 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ContactUs } from '@contact-us/domain/contact-us';
+import { Injectable } from '@nestjs/common';
+import { ContactUsNotFoundError } from '@contact-us/domain/errors/contact-us.errors';
 import { GetContactUsUseCase } from '../ports/inbound/get-contact-us.use-case';
 import { ContactUsRepository } from '../ports/outbound/contact-us.repository';
+import { ContactUsView } from '../read-models/contact-us-view';
+import { ContactUsViewAssembler } from '../read-models/contact-us-view.assembler';
 
 @Injectable()
 export class GetContactUsService implements GetContactUsUseCase {
-  private readonly logger: Logger = new Logger(GetContactUsService.name);
+  constructor(
+    private readonly contactUsRepository: ContactUsRepository,
+    private readonly assembler: ContactUsViewAssembler,
+  ) {}
 
-  constructor(private readonly contactUsRepository: ContactUsRepository) {}
+  async execute(id: number): Promise<ContactUsView> {
+    const contactUs = await this.contactUsRepository.findById(id);
+    if (!contactUs) throw new ContactUsNotFoundError(id);
 
-  async execute(id: number): Promise<ContactUs> {
-    return this.contactUsRepository.findById(id);
+    return this.assembler.toView(contactUs);
   }
 }

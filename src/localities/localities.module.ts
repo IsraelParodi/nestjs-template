@@ -1,57 +1,42 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CountryEntity } from './infrastructure/adapters/typeorm/entities/country.entity';
-import { TypeOrmCountryRepository } from './infrastructure/adapters/typeorm/repositories/typeorm-country.repository';
-import { TypeOrmStateRepository } from './infrastructure/adapters/typeorm/repositories/typeorm-state.repository';
-import { StateEntity } from './infrastructure/adapters/typeorm/entities/states.entity';
-import { LocalitiesController } from './presenters/http/localities.controller';
-import { GetCountryService } from './application/use-cases/get-country.service';
-import { ListCountriesService } from './application/use-cases/list-countries.service';
-import { GetStateService } from './application/use-cases/get-state.service';
-import { ListStatesByCountryService } from './application/use-cases/list-states-by-country.service';
+import { LocalitiesApi } from './public-api';
+import { LocalitiesFacade } from './application/localities.facade';
+import { GetCountryUseCase } from './application/ports/inbound/get-country.use-case';
+import { GetStateUseCase } from './application/ports/inbound/get-state.use-case';
+import { ListCountriesUseCase } from './application/ports/inbound/list-countries.use-case';
+import { ListStatesByCountryUseCase } from './application/ports/inbound/list-states-by-country.use-case';
 import { CountryRepository } from './application/ports/outbound/country.repository';
 import { StateRepository } from './application/ports/outbound/state.repository';
-import { GetCountryUseCase } from './application/ports/inbound/get-country.use-case';
-import { ListCountriesUseCase } from './application/ports/inbound/list-countries.use-case';
-import { GetStateUseCase } from './application/ports/inbound/get-state.use-case';
-import { ListStatesByCountryUseCase } from './application/ports/inbound/list-states-by-country.use-case';
+import { GetCountryService } from './application/use-cases/get-country.service';
+import { GetStateService } from './application/use-cases/get-state.service';
+import { ListCountriesService } from './application/use-cases/list-countries.service';
+import { ListStatesByCountryService } from './application/use-cases/list-states-by-country.service';
+import { CountryEntity } from './infrastructure/persistence/typeorm/entities/country.entity';
+import { StateEntity } from './infrastructure/persistence/typeorm/entities/state.entity';
+import { TypeOrmCountryRepository } from './infrastructure/persistence/typeorm/repositories/typeorm-country.repository';
+import { TypeOrmStateRepository } from './infrastructure/persistence/typeorm/repositories/typeorm-state.repository';
+import { LocalitiesController } from './presentation/http/localities.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([CountryEntity, StateEntity])],
   controllers: [LocalitiesController],
   providers: [
-    {
-      provide: GetCountryUseCase,
-      useClass: GetCountryService,
-    },
-    {
-      provide: ListCountriesUseCase,
-      useClass: ListCountriesService,
-    },
-    {
-      provide: GetStateUseCase,
-      useClass: GetStateService,
-    },
+    // Inbound ports (use cases)
+    { provide: GetCountryUseCase, useClass: GetCountryService },
+    { provide: ListCountriesUseCase, useClass: ListCountriesService },
+    { provide: GetStateUseCase, useClass: GetStateService },
     {
       provide: ListStatesByCountryUseCase,
       useClass: ListStatesByCountryService,
     },
-    {
-      provide: CountryRepository,
-      useClass: TypeOrmCountryRepository,
-    },
-    {
-      provide: StateRepository,
-      useClass: TypeOrmStateRepository,
-    },
+    // Outbound ports (driven adapters)
+    { provide: CountryRepository, useClass: TypeOrmCountryRepository },
+    { provide: StateRepository, useClass: TypeOrmStateRepository },
+    // Public API
+    { provide: LocalitiesApi, useClass: LocalitiesFacade },
   ],
-  exports: [
-    GetCountryUseCase,
-    ListCountriesUseCase,
-    GetStateUseCase,
-    ListStatesByCountryUseCase,
-    CountryRepository,
-    StateRepository,
-  ],
+  // Only the public API leaves the module.
+  exports: [LocalitiesApi],
 })
 export class LocalitiesModule {}

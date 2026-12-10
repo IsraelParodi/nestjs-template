@@ -1,8 +1,4 @@
-import { Quotations } from '@quotations/domain/quotations';
-import { CreateQuotationsDto } from '@quotations/presenters/dto/create-quotations.dto';
+import { CreateQuotationUseCase } from './create-quotation.use-case';
 
-export abstract class CreateQuotationTransactionalUseCase {
-  abstract execute(
-    createQuotationsDto: CreateQuotationsDto,
-  ): Promise<Quotations>;
-}
+/** Same contract as CreateQuotationUseCase, executed inside a transaction. */
+export abstract class CreateQuotationTransactionalUseCase extends CreateQuotationUseCase {}

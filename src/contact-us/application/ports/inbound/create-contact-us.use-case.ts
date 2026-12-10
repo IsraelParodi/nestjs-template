@@ -1,5 +1,6 @@
-import { ContactUs } from '@contact-us/domain/contact-us';
+import { CreateContactUsCommand } from '@contact-us/application/commands/create-contact-us.command';
+import { ContactUsView } from '@contact-us/application/read-models/contact-us-view';
 
 export abstract class CreateContactUsUseCase {
-  abstract execute(contactUs: ContactUs): Promise<ContactUs>;
+  abstract execute(command: CreateContactUsCommand): Promise<ContactUsView>;
 }

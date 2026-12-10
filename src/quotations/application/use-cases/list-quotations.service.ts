@@ -1,23 +1,22 @@
-import { Injectable, Logger } from '@nestjs/common';
-import {
-  PaginationOptions,
-  QuotationsRepository,
-} from '../ports/outbound/quotations.repository';
+import { Injectable } from '@nestjs/common';
+import { PaginatedResult } from '@shared/application/pagination';
+import { ListQuotationsQuery } from '../commands/quotation.commands';
 import { ListQuotationUseCase } from '../ports/inbound/list-quotations.use-case';
-import { PaginationQueryQuotationsDto } from '@quotations/presenters/dto/pagination-query-quotations.dto';
+import { QuotationsRepository } from '../ports/outbound/quotations.repository';
+import { QuotationView } from '../read-models/quotation-view';
+import { QuotationViewAssembler } from '../read-models/quotation-view.assembler';
 
 @Injectable()
 export class ListQuotationsService implements ListQuotationUseCase {
-  private readonly logger = new Logger(ListQuotationsService.name);
+  constructor(
+    private readonly quotationsRepository: QuotationsRepository,
+    private readonly assembler: QuotationViewAssembler,
+  ) {}
 
-  constructor(private readonly quotationsRepository: QuotationsRepository) {}
-
-  async execute({ page, limit, ...filters }: PaginationQueryQuotationsDto) {
-    const options: PaginationOptions = {
-      page,
-      limit,
-      filters,
-    };
-    return this.quotationsRepository.findAllPaginated(options);
+  async execute(
+    query: ListQuotationsQuery,
+  ): Promise<PaginatedResult<QuotationView>> {
+    const result = await this.quotationsRepository.findAllPaginated(query);
+    return { ...result, data: await this.assembler.toViews(result.data) };
   }
 }

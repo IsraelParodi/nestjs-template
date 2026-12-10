@@ -1,5 +1,7 @@
-import { ForgotPasswordDto } from '@iam/presenters/dto/iam/forgot-password.dto';
+import { ForgotPasswordCommand } from '@iam/application/commands/authentication/forgot-password.command';
 
 export abstract class ForgotPasswordUseCase {
-  abstract execute({ email }: ForgotPasswordDto);
+  abstract execute(
+    command: ForgotPasswordCommand,
+  ): Promise<{ token: string } | void>;
 }

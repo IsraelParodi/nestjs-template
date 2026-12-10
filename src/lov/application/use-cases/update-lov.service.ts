@@ -1,28 +1,27 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ListOfValuesRepository } from '../ports/outbound/lov.repository';
-import { UpdateListOfValuesDto } from '@lov/presenters/dto/update-lov.dto';
-import { UserRepository } from '@users/application/ports/outbound/user.repository';
+import { Injectable } from '@nestjs/common';
+import { userReference } from '@shared/domain/user-reference';
+import { ListOfValues } from '@lov/domain/entities/lov';
+import { LovNotFoundError } from '@lov/domain/errors/lov.errors';
+import { UpdateLovCommand } from '../commands/lov.commands';
 import { UpdateLovUseCase } from '../ports/inbound/update-lov.use-case';
+import { ListOfValuesRepository } from '../ports/outbound/lov.repository';
 
 @Injectable()
 export class UpdateLovService implements UpdateLovUseCase {
-  private readonly logger: Logger = new Logger(UpdateLovService.name);
-
   constructor(
-    private readonly listOfValuesRepositoryPort: ListOfValuesRepository,
-    private readonly userRepositoryPort: UserRepository,
+    private readonly listOfValuesRepository: ListOfValuesRepository,
   ) {}
 
-  async execute(id: number, updateListOfValuesDto: UpdateListOfValuesDto) {
-    const listOfValues = await this.listOfValuesRepositoryPort.findById(id);
+  async execute(id: number, command: UpdateLovCommand): Promise<ListOfValues> {
+    const listOfValues = await this.listOfValuesRepository.findById(id);
+    if (!listOfValues) throw LovNotFoundError.withId(id);
 
-    const { updatedBy: userUpdater } = updateListOfValuesDto;
+    if (command.key !== undefined) listOfValues.key = command.key;
+    if (command.description !== undefined) {
+      listOfValues.description = command.description;
+    }
+    listOfValues.updatedBy = userReference(command.updatedBy);
 
-    const updater = await this.userRepositoryPort.findById(userUpdater);
-
-    Object.assign(listOfValues, updateListOfValuesDto);
-    listOfValues.updatedBy = updater;
-
-    return this.listOfValuesRepositoryPort.save(listOfValues);
+    return this.listOfValuesRepository.save(listOfValues);
   }
 }

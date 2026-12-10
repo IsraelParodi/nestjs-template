@@ -1,75 +1,52 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { CountryRepository } from '@localities/application/ports/outbound/country.repository';
-import { EmailSender } from '@notifications/application/ports/outbound/email.sender';
-import { NotificationChannel } from '@notifications/domain/value-objects/notification-channel.vo';
-import { EmailTemplate } from '@notifications/domain/value-objects/email-template.vo';
+import { Injectable } from '@nestjs/common';
+import { EventBus } from '@shared/application/events';
+import { ContactUs } from '@contact-us/domain/entities/contact-us';
+import { ContactUsCountryNotFoundError } from '@contact-us/domain/errors/contact-us.errors';
+import { ContactRequestSubmittedEvent } from '@contact-us/public-api/events/contact-request-submitted.event';
+import { CreateContactUsCommand } from '../commands/create-contact-us.command';
 import { CreateContactUsUseCase } from '../ports/inbound/create-contact-us.use-case';
-import { ContactUs } from '@contact-us/domain/contact-us';
-import { UserRepository } from '@users/application/ports/outbound/user.repository';
 import { ContactUsRepository } from '../ports/outbound/contact-us.repository';
+import { CountryCatalog } from '../ports/outbound/country-catalog.port';
+import { ContactUsView } from '../read-models/contact-us-view';
 
 @Injectable()
 export class CreateContactUsService implements CreateContactUsUseCase {
-  private readonly logger: Logger = new Logger(CreateContactUsService.name);
-
   constructor(
-    private readonly userRepository: UserRepository,
     private readonly contactUsRepository: ContactUsRepository,
-    private readonly countryRepository: CountryRepository,
-    private readonly emailRepository: EmailSender,
+    private readonly countryCatalog: CountryCatalog,
+    private readonly eventBus: EventBus,
   ) {}
 
-  async execute(contactUs: ContactUs): Promise<ContactUs> {
-    const { executor, countryFound } =
-      await this.contactUsValidations(contactUs);
-    this.logger.debug(`Creator found: ${JSON.stringify(executor)}`);
+  async execute(command: CreateContactUsCommand): Promise<ContactUsView> {
+    const country = await this.countryCatalog.findById(command.countryId);
+    if (!country) throw new ContactUsCountryNotFoundError(command.countryId);
 
-    contactUs.country = countryFound;
+    const contactUs = new ContactUs();
+    contactUs.name = command.name;
+    contactUs.lastname = command.lastname;
+    contactUs.countryId = command.countryId;
+    contactUs.phoneCode = command.phoneCode;
+    contactUs.phone = command.phone;
+    contactUs.email = command.email;
+    contactUs.message = command.message;
+    contactUs.acceptPrivacyPolicies = command.acceptPrivacyPolicies;
+    contactUs.receiveAdditionalInformation =
+      command.receiveAdditionalInformation;
 
-    const contactUsSaved = await this.contactUsRepository.save(contactUs);
+    const saved = await this.contactUsRepository.save(contactUs);
 
-    const { name, lastname, country, phone, email, message } = contactUs;
+    await this.eventBus.publish(
+      new ContactRequestSubmittedEvent(
+        saved.id,
+        saved.email,
+        saved.name,
+        saved.lastname,
+        country.name,
+        saved.phone,
+        saved.message,
+      ),
+    );
 
-    await Promise.all([
-      this.emailRepository.send({
-        channel: NotificationChannel.EMAIL,
-        recipient: email,
-        subject: 'Melvan - Solicitud de contacto',
-        templateId: EmailTemplate.USER_CONTACT_US,
-        message: { body: { username: email } },
-      }),
-      this.emailRepository.send({
-        channel: NotificationChannel.EMAIL,
-        recipient: email,
-        subject: 'Melvan - Solicitud de contacto',
-        templateId: EmailTemplate.MELVAN_CONTACT_US,
-        message: {
-          body: {
-            name,
-            lastname,
-            country: country.name,
-            phone,
-            email,
-            message,
-          },
-        },
-      }),
-    ]);
-
-    return contactUsSaved;
-  }
-
-  private async contactUsValidations(dto: ContactUs) {
-    const { createdBy, country } = dto;
-
-    const [executor, countryFound] = await Promise.all([
-      createdBy?.id && this.userRepository.findById(createdBy.id),
-      country.id && this.countryRepository.findById(country.id),
-    ]);
-
-    return {
-      executor,
-      countryFound,
-    };
+    return { contactUs: saved, country };
   }
 }

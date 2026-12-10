@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { UsersModule } from './users/users.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
-import { CommonModule } from './common/common.module';
+import { SharedModule } from '@shared/shared.module';
 import appConfig from './../app.config';
 import * as Joi from '@hapi/joi';
 import { IamModule } from './iam/iam.module';
@@ -13,8 +13,6 @@ import { ListOfValuesModule } from '@lov/lov.module';
 import { LocalitiesModule } from './localities/localities.module';
 import { QuotationsModule } from '@quotations/quotations.module';
 import { ContactUsModule } from '@contact-us/contact-us.module';
-import { GlobalExceptionFilter } from '@common/infrastructure/filters/global-exception.filter';
-import { APP_FILTER } from '@nestjs/core';
 
 const envMap: Record<string, string> = {
   TEST: '.env.test',
@@ -88,21 +86,15 @@ const envFilePath = envMap[process.env.APP_ENV];
         };
       },
     }),
+    // Shared kernel: event bus, unit of work, hashing, exception filter.
+    SharedModule,
     IamModule,
-    CommonModule,
     NotificationsModule,
     ListOfValuesModule,
     LocalitiesModule,
     ComplainsModule,
     QuotationsModule,
     ContactUsModule,
-  ],
-  controllers: [],
-  providers: [
-    {
-      provide: APP_FILTER,
-      useClass: GlobalExceptionFilter,
-    },
   ],
 })
 export class AppModule {}

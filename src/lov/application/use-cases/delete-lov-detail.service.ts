@@ -1,16 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ListOfValuesDetailRepository } from '../ports/outbound/lov-detail.repository';
+import { Injectable } from '@nestjs/common';
 import { DeleteLovDetailUseCase } from '../ports/inbound/delete-lov-detail.use-case';
+import { ListOfValuesDetailRepository } from '../ports/outbound/lov-detail.repository';
 
 @Injectable()
 export class DeleteLovDetailService implements DeleteLovDetailUseCase {
-  private readonly logger: Logger = new Logger(DeleteLovDetailService.name);
-
   constructor(
-    private readonly listOfValuesDetailRepositoryPort: ListOfValuesDetailRepository,
+    private readonly listOfValuesDetailRepository: ListOfValuesDetailRepository,
   ) {}
 
-  async execute(id: number) {
-    return this.listOfValuesDetailRepositoryPort.delete(id);
+  execute(id: number): Promise<void> {
+    return this.listOfValuesDetailRepository.delete(id);
   }
 }

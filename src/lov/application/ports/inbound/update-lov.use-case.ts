@@ -1,5 +1,9 @@
-import { UpdateListOfValuesDto } from '@lov/presenters/dto/update-lov.dto';
+import { UpdateLovCommand } from '@lov/application/commands/lov.commands';
+import { ListOfValues } from '@lov/domain/entities/lov';
 
 export abstract class UpdateLovUseCase {
-  abstract execute(id: number, updateListOfValuesDto: UpdateListOfValuesDto);
+  abstract execute(
+    id: number,
+    command: UpdateLovCommand,
+  ): Promise<ListOfValues>;
 }

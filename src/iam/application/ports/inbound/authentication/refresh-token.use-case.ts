@@ -1,5 +1,6 @@
-import { RefreshTokenDto } from '@iam/presenters/dto/iam/refresh-token.dto';
+import { RefreshTokenCommand } from '@iam/application/commands/authentication/refresh-token.command';
+import { AuthTokens } from '@iam/application/services/auth-tokens.service';
 
 export abstract class RefreshTokenUseCase {
-  abstract execute(dto: RefreshTokenDto);
+  abstract execute(command: RefreshTokenCommand): Promise<AuthTokens>;
 }

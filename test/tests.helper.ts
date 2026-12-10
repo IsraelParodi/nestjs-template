@@ -18,13 +18,13 @@ export function postRequest(
   return req.expect(expectedStatus);
 }
 
-export function patchRequest(path: string, body: any, expectedStatus, auth) {
+export function patchRequest(path: string, body: any, expectedStatus, _auth?) {
   const req = request(globalThis.app.getHttpServer()).patch(path).send(body);
   req.set('Authorization', `Bearer ${globalThis.accessToken}`);
   return req.expect(expectedStatus);
 }
 
-export function deleteRequest(path: string, expectedStatus, auth) {
+export function deleteRequest(path: string, expectedStatus, _auth?) {
   const req = request(globalThis.app.getHttpServer()).delete(path);
   req.set('Authorization', `Bearer ${globalThis.accessToken}`);
   return req.expect(expectedStatus);

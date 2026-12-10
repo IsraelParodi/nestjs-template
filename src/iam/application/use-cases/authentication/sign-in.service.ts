@@ -1,40 +1,24 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
-import { HashingService } from '@iam/infrastructure/hashing/hashing.service';
-import { AuthenticationService } from '../../services/authentication.service';
-import { UserRepository } from '@users/application/ports/outbound/user.repository';
-import { SignInCommand } from '@iam/application/commands/authentication/sign-in.command';
-import { SignInUseCase } from '@iam/application/ports/inbound/authentication/sign-in.use-case';
+import { Injectable } from '@nestjs/common';
+import { InvalidCredentialsError } from '@iam/domain/errors/iam.errors';
+import { SignInCommand } from '../../commands/authentication/sign-in.command';
+import { SignInUseCase } from '../../ports/inbound/authentication/sign-in.use-case';
+import { UserAccounts } from '../../ports/outbound/user-accounts.port';
+import {
+  AuthTokens,
+  AuthTokensService,
+} from '../../services/auth-tokens.service';
 
 @Injectable()
 export class SignInService implements SignInUseCase {
-  private readonly logger: Logger = new Logger(SignInService.name);
-
   constructor(
-    private readonly hashingService: HashingService,
-    private readonly authenticationService: AuthenticationService,
-    private readonly userRepository: UserRepository,
+    private readonly userAccounts: UserAccounts,
+    private readonly authTokensService: AuthTokensService,
   ) {}
 
-  async execute(dto: SignInCommand) {
-    try {
-      const user = await this.userRepository.findByEmail(dto.email);
+  async execute({ email, password }: SignInCommand): Promise<AuthTokens> {
+    const account = await this.userAccounts.verifyCredentials(email, password);
+    if (!account) throw new InvalidCredentialsError();
 
-      if (!user) {
-        throw new UnauthorizedException('Invalid credentials');
-      }
-
-      const isEqual = await this.hashingService.compare(
-        dto.password,
-        user.passwordHash,
-      );
-
-      if (!isEqual) {
-        throw new UnauthorizedException('Invalid credentials');
-      }
-      return await this.authenticationService.generateTokens(user);
-    } catch (error) {
-      Logger.error(error);
-      throw error;
-    }
+    return this.authTokensService.generateTokens(account);
   }
 }

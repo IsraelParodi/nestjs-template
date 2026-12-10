@@ -1,56 +1,39 @@
-import {
-  Inject,
-  Injectable,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
-import * as sgMail from '@sendgrid/mail';
-import sengridConfig from '@notifications/infrastructure/config/sengrid.config';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
-import { SendEmailType } from '@notifications/infrastructure/types/send-email.type';
-import { EmailSender } from '../../../application/ports/outbound/email.sender';
-import { NotificationChannel } from '@notifications/domain/value-objects/notification-channel.vo';
+import * as sgMail from '@sendgrid/mail';
+import { ExternalServiceError } from '@shared/domain/errors';
+import { EmailSender } from '@notifications/application/ports/outbound/email.sender';
+import { EmailMessage } from '@notifications/application/ports/outbound/messages';
+import sendgridConfig from '../../config/sendgrid.config';
 
 @Injectable()
-export class SendgridRepository implements EmailSender {
-  private readonly logger = new Logger(SendgridRepository.name);
+export class SendgridEmailSender implements EmailSender {
+  private readonly logger = new Logger(SendgridEmailSender.name);
 
   constructor(
-    @Inject(sengridConfig.KEY)
-    private readonly sendgridConfiguration: ConfigType<typeof sengridConfig>,
+    @Inject(sendgridConfig.KEY)
+    private readonly config: ConfigType<typeof sendgridConfig>,
   ) {
-    sgMail.setApiKey(sendgridConfiguration.apiKey);
+    sgMail.setApiKey(config.apiKey);
   }
 
-  async send(params: SendEmailType) {
-    if (
-      params.channel == NotificationChannel.EMAIL &&
-      ['PROD', 'TEST'].includes(process.env.APP_ENV)
-    ) {
-      const { message, recipient, templateId, subject } = params;
+  async send({ recipient, subject, templateId, body }: EmailMessage) {
+    if (!this.config.enabled) return;
 
-      const sendEmail: sgMail.MailDataRequired = {
+    try {
+      await sgMail.send({
         templateId,
-        from: this.sendgridConfiguration.apiSender,
+        from: this.config.apiSender,
         to: recipient,
-        dynamicTemplateData: { ...message.body, subject },
-        mailSettings: {
-          spamCheck: {
-            enable: false,
-          },
-        },
-      };
-
-      try {
-        await sgMail.send(sendEmail);
-        this.logger.log(`Mail sent successfully to ${recipient}`);
-      } catch (error) {
-        this.logger.error(`Cannot send email to ${recipient}`);
-        this.logger.error(`Error: ${JSON.stringify(error)}`);
-        throw new InternalServerErrorException(
-          `Cannot send email to ${recipient}`,
-        );
-      }
+        dynamicTemplateData: { ...body, subject },
+        mailSettings: { spamCheck: { enable: false } },
+      });
+      this.logger.log(`Mail sent successfully to ${recipient}`);
+    } catch (error) {
+      this.logger.error(
+        `Cannot send email to ${recipient}: ${JSON.stringify(error)}`,
+      );
+      throw new ExternalServiceError(`Cannot send email to ${recipient}`);
     }
   }
 }

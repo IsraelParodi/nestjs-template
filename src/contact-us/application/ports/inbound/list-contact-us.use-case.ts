@@ -1,9 +1,6 @@
-import { PaginatedResult } from '@common/infrastructure/interfaces/commons.interface';
-import { ContactUs } from '@contact-us/domain/contact-us';
-import { PaginationOptions } from '../outbound/contact-us.repository';
+import { PageRequest, PaginatedResult } from '@shared/application/pagination';
+import { ContactUsView } from '@contact-us/application/read-models/contact-us-view';
 
 export abstract class ListContactUsUseCase {
-  abstract execute(
-    options: PaginationOptions,
-  ): Promise<PaginatedResult<ContactUs>>;
+  abstract execute(query: PageRequest): Promise<PaginatedResult<ContactUsView>>;
 }

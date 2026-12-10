@@ -1,9 +1,9 @@
-import { PaginatedResult } from '@common/infrastructure/interfaces/commons.interface';
-import { Quotations } from '@quotations/domain/quotations';
-import { PaginationQueryQuotationsDto } from '@quotations/presenters/dto/pagination-query-quotations.dto';
+import { PaginatedResult } from '@shared/application/pagination';
+import { ListQuotationsQuery } from '@quotations/application/commands/quotation.commands';
+import { QuotationView } from '@quotations/application/read-models/quotation-view';
 
 export abstract class ListQuotationUseCase {
   abstract execute(
-    paginationQueryDto: PaginationQueryQuotationsDto,
-  ): Promise<PaginatedResult<Quotations>>;
+    query: ListQuotationsQuery,
+  ): Promise<PaginatedResult<QuotationView>>;
 }
